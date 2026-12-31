@@ -148,9 +148,12 @@ try:
         srv.daemon_threads = True
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         key = (OUT / 'repo.key').read_text().strip()
-        # (only this one: not the version that the image has, nor the published one)
-        m.cmd('doas apt remove-repo https://qcom-toolbox.github.io/Banana-Packages; doas apt remove-repo builtin:')
-        out, rc = m.cmd(f'doas apt add-repo http://10.0.2.2:{PORT} key={key} && apt update', 120)
+        # (not the published ones. This one before the image's, which may have the same
+        # version, and has what a package needs: gcc for rust)
+        m.cmd('doas apt remove-repo https://qcom-toolbox.github.io/Banana-Packages')
+        m.cmd(f'doas apt add-repo http://10.0.2.2:{PORT} key={key}')
+        m.cmd("""doas sh -c 'cd /etc/pkg && grep -v "^repo builtin:" sources.list > /tmp/s && echo "repo builtin: trusted" >> /tmp/s && cat /tmp/s > sources.list; rm /tmp/s'""")
+        out, rc = m.cmd('apt sources; apt update', 120)
         check('its list is read', rc == 0 and 'failed' not in out, out)
         for n in new:
             if not a.only or n['name'] in a.only.split(','): try_out(n['name'], n['test'])
