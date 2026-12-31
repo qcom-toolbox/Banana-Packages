@@ -1,0 +1,12 @@
+# OpenJDK with javac, LWJGL and OpenGL (Banana-OS ports/openjdk), made by Banana OS's CI
+asset = "java.bpk"
+system = 612
+
+[[test]]
+run = "java -version"
+prints = 'version "17'
+
+[[test]]
+run = '''mkdir -p ~/j && cd ~/j && printf 'import java.util.stream.*;\nclass T { public static void main(String[] a) throws Exception { var t = new Thread(() -> System.out.println(IntStream.range(0, 5).mapToObj(i -> "" + i * i).collect(Collectors.joining(",")))); t.start(); t.join(); } }\n' > T.java && javac T.java && java T'''
+prints = '^0,1,4,9,16$'
+secs = 240

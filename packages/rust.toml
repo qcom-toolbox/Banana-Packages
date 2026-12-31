@@ -1,0 +1,12 @@
+# rustc and cargo (Banana-OS ports/rust), made by Banana OS's CI
+asset = "rust-x86_64.bpk"
+system = 612
+
+[[test]]
+run = "rustc --version && cargo --version"
+prints = '^cargo 1\.\d+'
+
+[[test]]
+run = '''mkdir -p ~/r && cd ~/r && rm -rf hi && cargo new -q hi && cd hi && printf 'fn main() { let v: Vec<u32> = (1..5).map(|x| x * x).collect(); let t = std::thread::spawn(move || println!("{:?}", v)); t.join().unwrap(); }\n' > src/main.rs && cargo run -q'''
+prints = '^\[1, 4, 9, 16\]$'
+secs = 300

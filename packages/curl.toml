@@ -1,0 +1,7 @@
+# curl: comes with Banana OS. Its newer versions, for systems that are older
+image = "curl"
+system = 612
+
+[[test]]
+run = "curl --version && curl -sI https://github.com"
+prints = '^HTTP/'

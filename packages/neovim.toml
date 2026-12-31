@@ -1,0 +1,7 @@
+# Neovim: comes with Banana OS. Its newer versions, for systems that are older
+image = "neovim"
+system = 612
+
+[[test]]
+run = '''nvim --headless +'lua print(vim.fn.has("nvim-0.10"), #vim.fn.getcompletion("", "filetype") > 100)' +q'''
+prints = '^1 true'

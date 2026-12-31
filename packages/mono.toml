@@ -1,0 +1,12 @@
+# C# (Banana-OS ports/mono), made by Banana OS's CI
+asset = "mono-x86_64.bpk"
+system = 612
+
+[[test]]
+run = "mono --version"
+prints = '^Mono JIT compiler version \d+'
+
+[[test]]
+run = '''mkdir -p ~/m && cd ~/m && printf 'using System; using System.Linq; using System.Threading.Tasks;\nclass P { static void Main() { Console.WriteLine(Task.Run(() => string.Join(",", Enumerable.Range(1, 4).Select(x => x * x))).Result); } }\n' > t.cs && mcs t.cs && mono t.exe'''
+prints = '^1,4,9,16$'
+secs = 240

@@ -1,0 +1,11 @@
+# Python: comes with Banana OS. Its newer versions, for systems that are older
+image = "python"
+system = 612
+
+[[test]]
+run = '''python3 -c 'import ssl, sqlite3, json, hashlib, threading; print(json.dumps([sum(range(5)), sqlite3.connect(":memory:").execute("select 6*7").fetchone()[0]]))' '''
+prints = '^\[10, 42\]$'
+
+[[test]]
+run = "python3 -m pip --version"
+prints = '^pip \d+'

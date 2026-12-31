@@ -1,0 +1,163 @@
+name: Publish
+# New versions of the packages (packages/*.toml): made or fetched, tried in Banana OS
+# (QEMU), and only then released, listed and signed. Nothing goes out when a step fails.
+on:
+  push:
+    branches: [main]
+    paths: ['packages/**', 'tools/**', 'KEYS', '.github/workflows/publish.yml']
+  pull_request:
+  schedule:
+    - cron: '17 4,16 * * *'
+  workflow_dispatch:
+    inputs:
+      sign_only:
+        description: 'Only make the site again, and sign it'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: What is new
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      new: ${{ steps.plan.outputs.new || '0' }}
+      systems: ${{ steps.plan.outputs.systems || '[]' }}
+      state: ${{ steps.state.outputs.state }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BANANA_OS: ${{ github.workspace }}/os
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+      - name: Anything since the last time?
+        id: state
+        if: ${{ !inputs.sign_only }}
+        run: echo "state=$(python3 tools/packages.py state)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: seen
+        if: ${{ !inputs.sign_only }}
+        with: { path: seen, key: 'seen-${{ steps.state.outputs.state }}', lookup-only: true }
+      - name: The new packages
+        id: plan
+        if: ${{ !inputs.sign_only && steps.seen.outputs.cache-hit != 'true' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xorriso
+          python3 tools/packages.py plan
+          rm -rf out/assets out/*.iso
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.plan.outputs.new > 0 }}
+        with: { name: new, path: out, retention-days: 7, compression-level: 0 }
+
+  test:
+    name: In Banana OS build ${{ matrix.build }}
+    needs: plan
+    if: ${{ needs.plan.outputs.new > 0 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.plan.outputs.systems) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BANANA_OS: ${{ github.workspace }}/os
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: new, path: out }
+      - name: Try them
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86
+          sudo chmod 666 /dev/kvm
+          gh release download "build-${{ matrix.build }}" --repo qcom-toolbox/Banana-OS -p Banana_OS.iso -O "build-${{ matrix.build }}.iso"
+          python3 tools/packages.py stage http://10.0.2.2:8123
+          python3 tools/test_vm.py "build-${{ matrix.build }}.iso"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'logs-${{ matrix.build }}', path: out/logs, if-no-files-found: ignore, retention-days: 14 }
+
+  publish:
+    name: Publish
+    needs: [plan, test]
+    # (nothing new: only when it was asked for, or what makes the site changed)
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.result == 'success' &&
+      (needs.test.result == 'success' || (needs.test.result == 'skipped' && github.event_name != 'schedule')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BANANA_OS: ${{ github.workspace }}/os
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.plan.outputs.new > 0 }}
+        with: { name: new, path: out }
+      - name: The releases, and their records
+        if: ${{ needs.plan.outputs.new > 0 }}
+        run: |
+          python3 tools/packages.py publish
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add published icons
+          git commit -q -m "Published: $(python3 -c 'import json; print(", ".join(p["name"] + " " + p["version"] for p in json.load(open("out/NEW.json"))["packages"]))')"
+          for n in 1 2 3; do git push -q origin HEAD:main && break; [ $n = 3 ] && exit 1; git pull -q --rebase; done
+      - name: The list, signed
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: python3 tools/packages.py site site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
+        id: pages
+
+  after:
+    name: From the real repository
+    needs: [plan, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: The newest Banana OS reads it, and installs from it
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86
+          sudo chmod 666 /dev/kvm
+          for t in $(gh release list --repo qcom-toolbox/Banana-OS -L 10 --json tagName --jq '.[].tagName | select(startswith("build-"))'); do
+            gh release download "$t" --repo qcom-toolbox/Banana-OS -p Banana_OS.iso -O "$t.iso" && break
+          done
+          python3 tools/test_vm.py "$t.iso" --real
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: logs-real, path: out/logs, if-no-files-found: ignore, retention-days: 14 }
+
+  # (all went well: the next run looks only when something changed)
+  seen:
+    needs: [plan, test, publish]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.state != '' && needs.plan.result == 'success' && needs.test.result != 'failure' && needs.publish.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo yes > seen
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with: { path: seen, key: 'seen-${{ needs.plan.outputs.state }}' }

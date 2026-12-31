@@ -1,0 +1,7 @@
+# OpenSSH: comes with Banana OS. Its newer versions, for systems that are older
+image = "openssh"
+system = 612
+
+[[test]]
+run = "ssh -V"
+prints = '^OpenSSH_'

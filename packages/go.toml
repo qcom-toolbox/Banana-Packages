@@ -1,0 +1,12 @@
+# The Go compiler (Banana-OS ports/go), made by Banana OS's CI
+asset = "go-x86_64.bpk"
+system = 612
+
+[[test]]
+run = "go version"
+prints = "^go version go1\\.\\d+.* banana/amd64"
+
+[[test]]
+run = '''mkdir -p ~/g && cd ~/g && printf 'package main\nimport ("fmt"; "net/http"; "sort")\nfunc main() { a := []int{3, 1, 2}; sort.Ints(a); c := make(chan string); go func() { c <- http.StatusText(404) }(); fmt.Println(a, <-c) }\n' > t.go && go run t.go'''
+prints = '^\[1 2 3\] Not Found$'
+secs = 300

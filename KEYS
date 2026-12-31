@@ -1,0 +1,6 @@
+# The Ed25519 keys this repository is signed with, or may be one day. Banana OS has
+# both (kernel/repo.h, REPO_OFFICIAL_KEYS) and takes an index signed by either.
+# In use: a secret of this repository, for the workflow only
+1e14c68e1adaf10b20c717976d198b2dd60a1e2bbe6d636ad43527d0bb75718c
+# Kept offline, for the day the first one is lost
+c0e010790e7a1c770e4adc8be57f540917b61651cb363b09c9fb4ec5a88ae10c

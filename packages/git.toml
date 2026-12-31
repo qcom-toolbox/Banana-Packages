@@ -1,0 +1,11 @@
+# Git: comes with Banana OS. Its newer versions, for systems that are older
+image = "git"
+system = 612
+
+[[test]]
+run = 'rm -rf ~/gt && git init -q ~/gt && cd ~/gt && git config user.name t && git config user.email t@localhost && echo a > a && git add a && git commit -qm one && git log --oneline | wc -l'
+prints = '^\s*1$'
+
+[[test]]
+run = "git ls-remote https://github.com/qcom-toolbox/Banana-Packages HEAD"
+prints = '^[0-9a-f]{40}\s+HEAD$'
