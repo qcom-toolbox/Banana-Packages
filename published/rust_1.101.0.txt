@@ -1,0 +1,16 @@
+Package: rust
+Version: 1.101.0
+Title: Rust
+Type: console
+Category: Developer Tools
+Description: The Rust language: cargo, rustc, rustfmt, clippy, rustdoc (gcc links its programs)
+Author: The Rust Project
+Depends: gcc, banana-os (>= 612)
+Arch: x86_64
+Filename: https://github.com/qcom-toolbox/Banana-Packages/releases/download/rust-1.101.0/rust_1.101.0.bpk
+Size: 160913217
+SHA256: ce4decbcb1adaa432a6b2bbace61af83acfde29a5d1814eb5341697334e5a5c5
+Published: 2026-12-31 14:49:23
+From: https://github.com/qcom-toolbox/Banana-OS/releases/tag/build-612
+From-Digest: sha256:ce4decbcb1adaa432a6b2bbace61af83acfde29a5d1814eb5341697334e5a5c5
+Revision: 1

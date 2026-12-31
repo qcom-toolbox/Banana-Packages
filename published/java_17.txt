@@ -1,0 +1,16 @@
+Package: java
+Version: 17
+Title: Java
+Type: console
+Category: Developer Tools
+Description: Java (OpenJDK 17): java, javac, jar and jshell, with OpenGL 3.3 and LWJGL in /usr/java
+Author: Banana OS (OpenJDK: GPL 2 with the Classpath Exception)
+Depends: banana-os (>= 612)
+Arch: x86_64
+Filename: https://github.com/qcom-toolbox/Banana-Packages/releases/download/java-17/java_17.bpk
+Size: 52836273
+SHA256: ff359f6e895282ce2fead12419b3e7a84a2bcca25296d775f4bbd24ba2637a5f
+Published: 2026-12-31 14:48:57
+From: https://github.com/qcom-toolbox/Banana-OS/releases/tag/build-612
+From-Digest: sha256:ff359f6e895282ce2fead12419b3e7a84a2bcca25296d775f4bbd24ba2637a5f
+Revision: 1

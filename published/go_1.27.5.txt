@@ -1,0 +1,16 @@
+Package: go
+Version: 1.27.5
+Title: Go
+Type: console
+Category: Developer Tools
+Description: The Go language: go build, go run, gofmt (/bin/go)
+Author: The Go Authors
+Depends: banana-os (>= 612)
+Arch: x86_64
+Filename: https://github.com/qcom-toolbox/Banana-Packages/releases/download/go-1.27.5/go_1.27.5.bpk
+Size: 64400842
+SHA256: db1f319dc51d64dee48d1aeab1cd91c162cb6b0bbf48b6701afffad98babd880
+Published: 2026-12-31 14:48:51
+From: https://github.com/qcom-toolbox/Banana-OS/releases/tag/build-612
+From-Digest: sha256:db1f319dc51d64dee48d1aeab1cd91c162cb6b0bbf48b6701afffad98babd880
+Revision: 1

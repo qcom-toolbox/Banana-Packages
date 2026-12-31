@@ -1,0 +1,16 @@
+Package: mono
+Version: 6.14.1
+Title: C# (Mono)
+Type: console
+Category: Developer Tools
+Description: C# and .NET Framework programs: mcs and csc compile, mono runs, csharp is a prompt
+Author: The Mono Project
+Depends: banana-os (>= 612)
+Arch: x86_64
+Filename: https://github.com/qcom-toolbox/Banana-Packages/releases/download/mono-6.14.1/mono_6.14.1.bpk
+Size: 27058229
+SHA256: 0ea857e24d5fdb47c3ebb54c3fc0153e4acfe296ba8b1efc7db0b70db6ef3122
+Published: 2026-12-31 14:49:14
+From: https://github.com/qcom-toolbox/Banana-OS/releases/tag/build-612
+From-Digest: sha256:0ea857e24d5fdb47c3ebb54c3fc0153e4acfe296ba8b1efc7db0b70db6ef3122
+Revision: 1

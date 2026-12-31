@@ -1,0 +1,16 @@
+Package: mclauncher
+Version: 0.3
+Title: Minecraft Launcher
+Type: gui
+Category: Games
+Description: Download and play Minecraft (Java Edition) - Microsoft or offline accounts
+Author: Banana OS community
+Depends: java, banana-os (>= 612)
+Arch: i686 x86_64
+Filename: https://github.com/qcom-toolbox/Banana-Packages/releases/download/mclauncher-0.3/mclauncher_0.3.bpk
+Size: 727736
+SHA256: b65cc46d992ee076adf266fc2a4aa83ae42b50b692e53949fcff1c0db89cecae
+Published: 2026-12-31 14:49:00
+From: https://github.com/qcom-toolbox/Banana-MC-Launcher/releases/tag/build-4
+From-Digest: sha256:4af3ca438d31698457b0915ebafac68d40bb82111923ef5f267abffad58fd5d3
+Revision: 1
