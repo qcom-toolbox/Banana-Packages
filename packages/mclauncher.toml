@@ -1,6 +1,6 @@
 # The Minecraft launcher, made by its own repository's CI. Not made by, nor
 # connected with, Mojang or Microsoft: it downloads the game from Mojang
-from = "qcom-toolbox/Banana-MC-Launcher"
+from = "Banana-MC-Launcher"
 asset = "mclauncher.bpk"
 system = 612
 

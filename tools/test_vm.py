@@ -125,7 +125,7 @@ try:
     print('     ' + m.cmd('cat /proc/version')[0], flush=True)
     if a.real:
         src = m.cmd('apt sources')[0]
-        check('the official repository is a source of the system', re.search(r'https://qcom-toolbox\.github\.io/Banana-Packages  \(signed\)', src), src)
+        check('the official repository is a source of the system', re.search(r'https://[a-z0-9-]+\.github\.io/Banana-Packages  \(signed\)', src), src)
         want = {}
         for f in (ROOT / 'published').glob('*.txt'):
             r = dict(l.split(': ', 1) for l in f.read_text().splitlines() if ': ' in l)
@@ -150,7 +150,7 @@ try:
         key = (OUT / 'repo.key').read_text().strip()
         # (not the published ones. This one before the image's, which may have the same
         # version, and has what a package needs: gcc for rust)
-        m.cmd('doas apt remove-repo https://qcom-toolbox.github.io/Banana-Packages')
+        for url in re.findall(r'https://[a-z0-9-]+\.github\.io/Banana-Packages', m.cmd('apt sources')[0]): m.cmd(f'doas apt remove-repo {url}')
         m.cmd(f'doas apt add-repo http://10.0.2.2:{PORT} key={key}')
         m.cmd("""doas sh -c 'cd /etc/pkg && grep -v "^repo builtin:" sources.list > /tmp/s && echo "repo builtin: trusted" >> /tmp/s && cat /tmp/s > sources.list; rm /tmp/s'""")
         out, rc = m.cmd('apt sources; apt update', 120)

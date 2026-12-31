@@ -15,7 +15,8 @@
 A package is described in packages/NAME.toml:
 
   asset  = "go-x86_64.bpk"       a file of a release of...
-  from   = "owner/repository"    ... this repository's (default: qcom-toolbox/Banana-OS)
+  from   = "repository"          ... this repository's (default: Banana-OS): one of the same
+                                 owner's, or "owner/repository"
   image  = "python"              or: the app as the newest Banana OS image has it.
                                  Published when it is newer than the one that is there,
                                  and than the one the system in `system` came with
@@ -48,9 +49,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("OUT", ROOT / "out")).resolve()
-OS_REPO = "qcom-toolbox/Banana-OS"
+# (the owner's name on GitHub may change: it is written nowhere else here)
 HERE = os.environ.get("GITHUB_REPOSITORY", "qcom-toolbox/Banana-Packages")
-URL = "https://qcom-toolbox.github.io/Banana-Packages"
+OWNER = HERE.split("/")[0]
+OS_REPO = OWNER + "/Banana-OS"
 ENT = struct.Struct("<56sII")
 MADE_BY_INSTALLER = (".files", ".builtin", ".origin", ".auto")
 
@@ -69,6 +71,11 @@ def run(*args, **more):
     if r.returncode:
         die(" ".join(map(str, args)) + "\n" + r.stdout + r.stderr)
     return r.stdout
+
+
+def source_repo(r):
+    repo = r.get("from", "Banana-OS")
+    return repo if "/" in repo else f"{OWNER}/{repo}"
 
 
 def gh_json(path):
@@ -220,7 +227,7 @@ def plan(names, keep_version):
             print(f"{name}: waits for build {r['system']} of Banana OS")
             continue
         if "asset" in r:
-            repo = r.get("from", OS_REPO)
+            repo = source_repo(r)
             if repo not in releases:
                 releases[repo] = [x for x in gh_json(f"repos/{repo}/releases?per_page=20") if not x["draft"]]
             rel, asset = next(((x, a) for x in releases[repo] for a in x["assets"] if a["name"] == r["asset"] and a["state"] == "uploaded"), (None, None))
@@ -280,7 +287,7 @@ def plan(names, keep_version):
 def state():
     """changes when there may be something new: the releases, the recipes, these programs"""
     h = hashlib.sha256()
-    for repo in sorted({OS_REPO} | {r["from"] for r in recipes().values() if "from" in r}):
+    for repo in sorted({OS_REPO} | {source_repo(r) for r in recipes().values() if "asset" in r}):
         for r in gh_json(f"repos/{repo}/releases?per_page=5"):
             h.update(f"{repo} {r['tag_name']} {r['draft']} {sorted((a['name'], a['state'], a.get('digest')) for a in r['assets'])}\n".encode())
     for f in sorted([*(ROOT / "packages").glob("*.toml"), *(ROOT / "tools").glob("*.py"), *(ROOT / "published").glob("*.txt")]):
@@ -310,7 +317,8 @@ def stanza(data, system, filename, icon):
 
 
 def of_index(r):
-    """what of a record Banana OS reads"""
+    """what of a record Banana OS reads (its file where this repository is now)"""
+    r = {**r, "Filename": re.sub(r"^https://github\.com/[^/]+/[^/]+/releases/", f"https://github.com/{HERE}/releases/", r["Filename"])}
     return [(k, v) for k, v in r.items() if k not in ("Published", "From", "From-Digest", "Revision")]
 
 
@@ -380,7 +388,7 @@ p { margin: .2rem 0; }
 footer { border-top: 1px solid var(--line); padding-top: 1rem; }
 </style>
 <h1>Banana OS packages</h1>
-<p>The official package repository of <a href="https://github.com/qcom-toolbox/Banana-OS">Banana OS</a>. The App Store shows them, and
+<p>The official package repository of <a href="https://github.com/%s">Banana OS</a>. The App Store shows them, and
 <code>apt install NAME</code> installs one.</p>
 <ul>
 %s</ul>
@@ -410,7 +418,7 @@ def site(d):
     top = {r["Package"]: newest(r["Package"]) for r in rs}
     items = "".join(f'<li><b>{escape(r["Title"])}</b> <span class="v">{escape(r["Version"])} &middot; {int(r["Size"]) / 1e6:.1f} MB</span>'
                     f'<p>{escape(r["Description"])}</p><p><code>apt install {escape(n)}</code></p></li>\n' for n, r in sorted(top.items(), key=lambda x: x[1]["Title"].lower()))
-    (d / "index.html").write_text(PAGE % (items or "<li>None yet.</li>\n", time.strftime("Updated %Y-%m-%d", time.gmtime()), HERE))
+    (d / "index.html").write_text(PAGE % (OS_REPO, items or "<li>None yet.</li>\n", time.strftime("Updated %Y-%m-%d", time.gmtime()), HERE))
     (d / ".nojekyll").write_text("")
     print(f"{len(rs)} packages, signed by {pub[:16]}...")
 

@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+        with: { repository: '${{ github.repository_owner }}/Banana-OS', path: os, sparse-checkout: tools/repo, persist-credentials: false }
       - name: Anything since the last time?
         id: state
         if: ${{ !inputs.sign_only }}
@@ -70,14 +70,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+        with: { repository: '${{ github.repository_owner }}/Banana-OS', path: os, sparse-checkout: tools/repo, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { name: new, path: out }
       - name: Try them
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86
           sudo chmod 666 /dev/kvm
-          gh release download "build-${{ matrix.build }}" --repo qcom-toolbox/Banana-OS -p Banana_OS.iso -O "build-${{ matrix.build }}.iso"
+          gh release download "build-${{ matrix.build }}" --repo "$GITHUB_REPOSITORY_OWNER/Banana-OS" -p Banana_OS.iso -O "build-${{ matrix.build }}.iso"
           python3 tools/packages.py stage http://10.0.2.2:8123
           python3 tools/test_vm.py "build-${{ matrix.build }}.iso"
       - uses: actions/upload-artifact@v4
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: qcom-toolbox/Banana-OS, path: os, sparse-checkout: tools/repo, persist-credentials: false }
+        with: { repository: '${{ github.repository_owner }}/Banana-OS', path: os, sparse-checkout: tools/repo, persist-credentials: false }
       - uses: actions/download-artifact@v4
         if: ${{ needs.plan.outputs.new > 0 }}
         with: { name: new, path: out }
@@ -143,8 +143,8 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86
           sudo chmod 666 /dev/kvm
-          for t in $(gh release list --repo qcom-toolbox/Banana-OS -L 10 --json tagName --jq '.[].tagName | select(startswith("build-"))'); do
-            gh release download "$t" --repo qcom-toolbox/Banana-OS -p Banana_OS.iso -O "$t.iso" && break
+          for t in $(gh release list --repo "$GITHUB_REPOSITORY_OWNER/Banana-OS" -L 10 --json tagName --jq '.[].tagName | select(startswith("build-"))'); do
+            gh release download "$t" --repo "$GITHUB_REPOSITORY_OWNER/Banana-OS" -p Banana_OS.iso -O "$t.iso" && break
           done
           python3 tools/test_vm.py "$t.iso" --real
       - uses: actions/upload-artifact@v4
