@@ -25,7 +25,8 @@ A package is described in packages/NAME.toml:
   [manifest]                     lines of its manifest to change
   [[test]]                       in Banana OS, after `apt install NAME`: a command, and
   run = "go version"             what it prints (a regular expression; default: it ends
-  prints = "go1\\\\.\\\\d+"          well)
+  prints = "go1\\\\.\\\\d+"          well). Or:
+  window = "Go"                  the app is started, and opens a window of that title
 
 Needs Python 3.11, gh, xorriso, and Banana OS's tools ($BANANA_OS: its repository)."""
 import hashlib

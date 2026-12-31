@@ -8,5 +8,4 @@ system = 612
 depends = "java"
 
 [[test]]
-run = "mclauncher"
 window = "Minecraft Launcher"

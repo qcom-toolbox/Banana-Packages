@@ -19,6 +19,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('iso')
 ap.add_argument('--real', action='store_true')
 ap.add_argument('--all', action='store_true')
+ap.add_argument('--only', default='', help='these of them: NAME,...')
 ap.add_argument('--mem', default='8192')
 a = ap.parse_args()
 KVM = os.access('/dev/kvm', os.R_OK | os.W_OK)
@@ -100,12 +101,13 @@ def try_out(name, tests):
     for i, t in enumerate(tests):
         t0 = time.monotonic()
         if 'window' in t:
-            m.cmd('pgrep -x desktop > /dev/null || startx', 60)
-            m.cmd(f'({t["run"]} > /tmp/{name}.log 2>&1 &)')
-            _, rc = m.cmd(f'for i in $(seq {60 * T}); do grep -q "^win .*{t["window"]}" /proc/sysload && break; sleep 1; done; sleep 3; grep -q "^win .*{t["window"]}" /proc/sysload', 90)
+            # (started again while the desktop is not ready for windows)
+            m.cmd('pgrep -x desktop > /dev/null || startx; for i in $(seq 60); do pgrep -x desktop > /dev/null && break; sleep 1; done; sleep 5', 90)
+            have = f'grep -q "^win .*{t["window"]}" /proc/sysload'
+            _, rc = m.cmd(f'for i in $(seq {20 * T}); do {have} && break; pgrep -x {name} > /dev/null || (pkg run {name} >> /tmp/{name}.log 2>&1 &); sleep 3; done; sleep 3; {have}', 90)
             m.shot(f'{name}-{i}')
-            check(f'{name}: {t["run"]} opens its window', rc == 0, m.cmd(f'cat /tmp/{name}.log; grep "^win\\|^app" /proc/sysload; dmesg | tail -20')[0])
-            m.cmd(f'pkill -x {t["run"].split()[0]}; sleep 1')
+            check(f'{name}: opens its window', rc == 0, m.cmd(f'cat /tmp/{name}.log; grep "^win\\|^app" /proc/sysload; dmesg | tail -20')[0])
+            m.cmd(f'pkill -x {name}; sleep 1')
             continue
         out, rc = m.cmd(t['run'], t.get('secs', 120))
         ok = re.search(t['prints'], out, re.M) if 'prints' in t else rc == 0
@@ -150,7 +152,8 @@ try:
         m.cmd('doas apt remove-repo https://qcom-toolbox.github.io/Banana-Packages; doas apt remove-repo builtin:')
         out, rc = m.cmd(f'doas apt add-repo http://10.0.2.2:{PORT} key={key} && apt update', 120)
         check('its list is read', rc == 0 and 'failed' not in out, out)
-        for n in new: try_out(n['name'], n['test'])
+        for n in new:
+            if not a.only or n['name'] in a.only.split(','): try_out(n['name'], n['test'])
     out = m.cmd('dmesg | grep -i "page fault\\|panic\\|crashed"')[0]
     check('no program stopped, nor the kernel', not out.strip(), out)
 finally:

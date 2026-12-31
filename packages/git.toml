@@ -7,5 +7,5 @@ run = 'rm -rf ~/gt && git init -q ~/gt && cd ~/gt && git config user.name t && g
 prints = '^\s*1$'
 
 [[test]]
-run = "git ls-remote https://github.com/qcom-toolbox/Banana-Packages HEAD"
+run = "GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/qcom-toolbox/Banana-Packages HEAD"
 prints = '^[0-9a-f]{40}\s+HEAD$'
